@@ -1,12 +1,7 @@
 name = "turbo-tunnel-admin"
-main = "src/worker.js"
+main = "worker.js"
 compatibility_date = "2024-11-01"
 
-# KV namespace ဆောက်ပြီး id ကို ဒီမှာ ထည့်ပါ:
-#   npx wrangler kv namespace create CONFIG
 [[kv_namespaces]]
 binding = "CONFIG"
-id = "PASTE_KV_NAMESPACE_ID_HERE"
-
-# Admin password ကို secret အဖြစ်ထည့်ပါ (file ထဲမရေးပါနဲ့):
-#   npx wrangler secret put ADMIN_PASSWORD
+id = "bf64e16211c64b44b3866af00d5f850d"
