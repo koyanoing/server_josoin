@@ -1,0 +1,177 @@
+{
+  "notice": "မဂ်လာပါ  TURBO TUNNEL  VPN  မှကြိုဆိုပါတယ်။",
+  "premium_servers": [
+    {
+      "id": "prem-dns-ssh-1",
+      "name": "SG Premium DNS+SSH 01",
+      "country": "SG",
+      "protocol": "DNS + SSH",
+      "tier": "VIP",
+      "isPremium": true,
+      "profile": "Starlink New Version",
+      "config": "ssh://sshiop:YOUR_PREM_PASS_1@204.57.36.87:22#SG%20Premium%20DNS+SSH%2001",
+      "dns": {
+        "resolverMode": "Auto User",
+        "protocolMode": "UDP",
+        "resolverAddress": "auto",
+        "nameserver": "dnstt.shopio.de5.net",
+        "publicKey": "YOUR_PREM_DNSTT_KEY_1",
+        "server": "204.57.36.87",
+        "port": 22,
+        "username": "sshiop",
+        "password": "YOUR_PREM_PASS_1"
+      }
+    },
+    {
+      "id": "prem-dns-ssh-2",
+      "name": "SG Premium DNS+SSH 02",
+      "country": "SG",
+      "protocol": "DNS + SSH",
+      "tier": "VIP",
+      "isPremium": true,
+      "profile": "Starlink New Version",
+      "config": "ssh://sshiop:YOUR_PREM_PASS_2@204.57.36.88:22#SG%20Premium%20DNS+SSH%2002",
+      "dns": {
+        "resolverMode": "Auto User",
+        "protocolMode": "UDP",
+        "resolverAddress": "auto",
+        "nameserver": "dnstt2.shopio.de5.net",
+        "publicKey": "YOUR_PREM_DNSTT_KEY_2",
+        "server": "204.57.36.88",
+        "port": 22,
+        "username": "sshiop",
+        "password": "YOUR_PREM_PASS_2"
+      }
+    }
+  ],
+  "free_servers": [
+    {
+      "id": "free-dns-ssh-1",
+      "name": "SG Free DNS+SSH 01",
+      "country": "SG",
+      "protocol": "DNS + SSH",
+      "tier": "FREE",
+      "isPremium": false,
+      "profile": "Starlink New Version",
+      "config": "ssh://freeuser1:YOUR_FREE_PASS_1@204.57.36.89:22#SG%20Free%20DNS+SSH%2001",
+      "dns": {
+        "resolverMode": "Auto User",
+        "protocolMode": "UDP",
+        "resolverAddress": "auto",
+        "nameserver": "free1.dnstt.example.com",
+        "publicKey": "YOUR_FREE_DNSTT_KEY_1",
+        "server": "204.57.36.89",
+        "port": 22,
+        "username": "freeuser1",
+        "password": "YOUR_FREE_PASS_1"
+      }
+    },
+    {
+      "id": "free-dns-ssh-2",
+      "name": "SG Free DNS+SSH 02",
+      "country": "SG",
+      "protocol": "DNS + SSH",
+      "tier": "FREE",
+      "isPremium": false,
+      "profile": "Starlink New Version",
+      "config": "ssh://freeuser2:YOUR_FREE_PASS_2@204.57.36.90:22#SG%20Free%20DNS+SSH%2002",
+      "dns": {
+        "resolverMode": "Auto User",
+        "protocolMode": "UDP",
+        "resolverAddress": "auto",
+        "nameserver": "free2.dnstt.example.com",
+        "publicKey": "YOUR_FREE_DNSTT_KEY_2",
+        "server": "204.57.36.90",
+        "port": 22,
+        "username": "freeuser2",
+        "password": "YOUR_FREE_PASS_2"
+      }
+    }
+  ],
+  "servers": [
+    {
+      "id": "prem-dns-ssh-1",
+      "name": "SG Premium DNS+SSH 01",
+      "country": "SG",
+      "protocol": "DNS + SSH",
+      "tier": "VIP",
+      "isPremium": true,
+      "profile": "Starlink New Version",
+      "config": "ssh://sshiop:YOUR_PREM_PASS_1@204.57.36.87:22#SG%20Premium%20DNS+SSH%2001",
+      "dns": {
+        "resolverMode": "Auto User",
+        "protocolMode": "UDP",
+        "resolverAddress": "auto",
+        "nameserver": "dnstt.shopio.de5.net",
+        "publicKey": "YOUR_PREM_DNSTT_KEY_1",
+        "server": "204.57.36.87",
+        "port": 22,
+        "username": "sshiop",
+        "password": "YOUR_PREM_PASS_1"
+      }
+    },
+    {
+      "id": "prem-dns-ssh-2",
+      "name": "SG Premium DNS+SSH 02",
+      "country": "SG",
+      "protocol": "DNS + SSH",
+      "tier": "VIP",
+      "isPremium": true,
+      "profile": "Starlink New Version",
+      "config": "ssh://sshiop:YOUR_PREM_PASS_2@204.57.36.88:22#SG%20Premium%20DNS+SSH%2002",
+      "dns": {
+        "resolverMode": "Auto User",
+        "protocolMode": "UDP",
+        "resolverAddress": "auto",
+        "nameserver": "dnstt2.shopio.de5.net",
+        "publicKey": "YOUR_PREM_DNSTT_KEY_2",
+        "server": "204.57.36.88",
+        "port": 22,
+        "username": "sshiop",
+        "password": "YOUR_PREM_PASS_2"
+      }
+    },
+    {
+      "id": "free-dns-ssh-1",
+      "name": "SG Free DNS+SSH 01",
+      "country": "SG",
+      "protocol": "DNS + SSH",
+      "tier": "FREE",
+      "isPremium": false,
+      "profile": "Starlink New Version",
+      "config": "ssh://freeuser1:YOUR_FREE_PASS_1@204.57.36.89:22#SG%20Free%20DNS+SSH%2001",
+      "dns": {
+        "resolverMode": "Auto User",
+        "protocolMode": "UDP",
+        "resolverAddress": "auto",
+        "nameserver": "free1.dnstt.example.com",
+        "publicKey": "YOUR_FREE_DNSTT_KEY_1",
+        "server": "204.57.36.89",
+        "port": 22,
+        "username": "freeuser1",
+        "password": "YOUR_FREE_PASS_1"
+      }
+    },
+    {
+      "id": "free-dns-ssh-2",
+      "name": "SG Free DNS+SSH 02",
+      "country": "SG",
+      "protocol": "DNS + SSH",
+      "tier": "FREE",
+      "isPremium": false,
+      "profile": "Starlink New Version",
+      "config": "ssh://freeuser2:YOUR_FREE_PASS_2@204.57.36.90:22#SG%20Free%20DNS+SSH%2002",
+      "dns": {
+        "resolverMode": "Auto User",
+        "protocolMode": "UDP",
+        "resolverAddress": "auto",
+        "nameserver": "free2.dnstt.example.com",
+        "publicKey": "YOUR_FREE_DNSTT_KEY_2",
+        "server": "204.57.36.90",
+        "port": 22,
+        "username": "freeuser2",
+        "password": "YOUR_FREE_PASS_2"
+      }
+    }
+  ]
+}
