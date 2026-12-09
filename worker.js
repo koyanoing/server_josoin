@@ -110,7 +110,7 @@ textarea{font-family:monospace;min-height:260px}label{display:block;color:var(--
 button{background:var(--ac);color:#04140b;border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer}
 button.s{background:transparent;color:var(--ac);border:1px solid var(--ac)}button.d{background:var(--er);color:#fff}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}.srv{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--bd);padding:8px 0}
-.tag{font-size:11px;padding:2px 6px;border-radius:6px;background:var(--bd);color:var(--mu)}#msg{margin:8px 0;min-height:18px}.ok{color:var(--ac)}.bad{color:var(--er)}.hide{display:none}
+.sec{margin:12px 0 2px;color:var(--ac)}.tag{font-size:11px;padding:2px 6px;border-radius:6px;background:var(--bd);color:var(--mu)}#msg{margin:8px 0;min-height:18px}.ok{color:var(--ac)}.bad{color:var(--er)}.hide{display:none}
 </style></head><body>
 <h1>⚡ TURBO TUNNEL – Admin Panel</h1>
 <div id="login" class="card"><label>Admin Password</label><input id="pw" type="password" autocomplete="current-password">
@@ -127,7 +127,7 @@ button.s{background:transparent;color:var(--ac);border:1px solid var(--ac)}butto
 <div class="row"><div><label>DNS / SSH Server</label><input id="d_server"></div><div><label>Port</label><input id="d_port" type="number" value="22"></div></div>
 <div class="row"><div><label>DNS Username</label><input id="d_username"></div><div><label>DNS Password</label><input id="d_password" type="text"></div></div></div>
 <div class="card"><b>Servers</b> <span id="cnt" class="tag"></span><div id="list"></div>
-<p class="row"><button onclick="edit(-1)">+ Add server</button><button class="s" onclick="toggleRaw()">Raw JSON</button></p></div>
+<p class="row"><button onclick="add('ssh')">+ SSH/DNS</button><button onclick="add('vless')">+ VLESS</button><button onclick="add('vmess')">+ VMESS</button><button class="s" onclick="toggleRaw()">Raw JSON</button></p></div>
 <div id="form" class="card hide"></div>
 <div id="raw" class="card hide"><textarea id="rawta"></textarea><p><button class="s" onclick="applyRaw()">Apply JSON</button></p></div>
 <div id="msg"></div>
@@ -147,19 +147,59 @@ async function load(){try{cfg=await api("/api/config");$("login").classList.add(
 const DK=["resolverSource","mode","resolver","nameserver","pubkey","server","port","username","password"];
 function loadDns(){const d=cfg.dnstt||{};DK.forEach(k=>{const e=$("d_"+k);if(e&&d[k]!==undefined&&d[k]!==null)e.value=d[k]})}
 function readDns(){const d={};DK.forEach(k=>{const v=$("d_"+k).value;d[k]=k==="port"?(+v||22):v.trim()});d.dnsServerPort=d.port;return d}
-function render(){$("cnt").textContent=cfg.servers.length;
- $("list").innerHTML=cfg.servers.map((s,i)=>'<div class="srv"><div><b>'+esc(s.flagEmoji)+' '+esc(s.name)+'</b> <span class="tag">'+(s.isVip?"VIP":"FREE")+'</span> <span class="tag">'+esc(s.protocol)+'</span><br><small>'+esc(s.host)+':'+esc(s.port)+'</small></div><div class="row" style="flex:0"><button class="s" onclick="edit('+i+')">Edit</button><button class="d" onclick="del('+i+')">Del</button></div></div>').join("");
- $("rawta").value=JSON.stringify(cfg,null,2)}
-function edit(i){const s=i<0?{id:"srv-"+Date.now().toString(36),name:"",countryCode:"SG",flagEmoji:"🇸🇬",protocol:"SSH_UDP",host:"",port:22,pingMs:48,isVip:false,vipExpiresAtEpochMs:null,isProtected:true,isCustom:false,rawConfigUri:"",tunnelVariant:"STANDARD"}:cfg.servers[i];
- const f=(k,l,t)=>'<label>'+l+'</label><input id="f_'+k+'" type="'+(t||"text")+'" value="'+esc(s[k])+'">';
+let curIdx=-1,curKind="ssh",pendingDel=-1;
+const KINDS={ssh:"SSH + DNS",vless:"VLESS",vmess:"VMESS"};
+const kindOf=s=>{const p=String(s.protocol||"").toUpperCase();return p==="VLESS"?"vless":p==="VMESS"?"vmess":"ssh"};
+const flagOf=cc=>{cc=String(cc||"").toUpperCase();return cc.length===2?String.fromCodePoint(...cc.split("").map(c=>127397+c.charCodeAt(0))):""};
+function parseSsh(u){try{if(!u||u.indexOf("ssh://")!==0)return{};let r=u.slice(6);const h=r.indexOf("#");if(h>=0)r=r.slice(0,h);const at=r.lastIndexOf("@");if(at<0)return{};const cred=r.slice(0,at),c=cred.indexOf(":");if(c<0)return{user:decodeURIComponent(cred),pass:""};return{user:decodeURIComponent(cred.slice(0,c)),pass:decodeURIComponent(cred.slice(c+1))}}catch(e){return{}}}
+function hostPort(hp){const c=hp.lastIndexOf(":");const host=(c>=0?hp.slice(0,c):hp).split("[").join("").split("]").join("");return{host,port:c>=0?(+hp.slice(c+1)||443):443}}
+function parseKey(k,kind){k=k.trim();
+ if(kind==="vless"){if(k.indexOf("vless://")!==0)throw new Error("VLESS key ကို vless:// နဲ့စရပါမယ်");
+  let r=k.slice(8),name="";const h=r.indexOf("#");if(h>=0){try{name=decodeURIComponent(r.slice(h+1))}catch(e){name=r.slice(h+1)}r=r.slice(0,h)}
+  const q=r.indexOf("?");if(q>=0)r=r.slice(0,q);const at=r.lastIndexOf("@");if(at<0)throw new Error("VLESS key ပုံစံမမှန်ပါ");
+  const hp=hostPort(r.slice(at+1));return{host:hp.host,port:hp.port,name}}
+ if(kind==="vmess"){if(k.indexOf("vmess://")!==0)throw new Error("VMESS key ကို vmess:// နဲ့စရပါမယ်");
+  let b=k.slice(8).trim().split("-").join("+").split("_").join("/");while(b.length%4)b+="=";
+  let t=atob(b);try{t=decodeURIComponent(escape(t))}catch(e){}
+  const j=JSON.parse(t);return{host:String(j.add||""),port:+j.port||443,name:String(j.ps||"")}}
+ return{}}
+function render(){$("cnt").textContent=cfg.servers.length;let h="";
+ ["ssh","vless","vmess"].forEach(k=>{
+  const items=cfg.servers.map((s,i)=>[s,i]).filter(x=>kindOf(x[0])===k);
+  h+='<div class="sec"><b>'+KINDS[k]+'</b> <span class="tag">'+items.length+'</span></div>';
+  h+=items.map(x=>{const s=x[0],i=x[1];return '<div class="srv"><div><b>'+esc(s.flagEmoji)+' '+esc(s.name)+'</b> <span class="tag">'+(s.isVip?"VIP":"FREE")+'</span><br><small>'+esc(s.host)+':'+esc(s.port)+'</small></div><div class="row" style="flex:0"><button class="s" data-a="edit" data-i="'+i+'">Edit</button><button class="d" data-a="del" data-i="'+i+'">'+(pendingDel===i?"Sure?":"Del")+'</button></div></div>'}).join("")||'<small style="color:var(--mu)">-</small>'});
+ $("list").innerHTML=h;$("rawta").value=JSON.stringify(cfg,null,2)}
+$("list").onclick=e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i;
+ if(b.dataset.a==="edit"){pendingDel=-1;edit(i)}
+ else if(b.dataset.a==="del"){if(pendingDel===i){const n=cfg.servers[i].name;cfg.servers.splice(i,1);pendingDel=-1;render();say("Deleted: "+n+" - Save & Publish နှိပ်မှ APK မှာ ပျောက်မယ်")}
+  else{pendingDel=i;render();setTimeout(()=>{if(pendingDel===i){pendingDel=-1;render()}},4000)}}};
+function add(kind){pendingDel=-1;edit(-1,kind)}
+function edit(i,kind){curIdx=i;const s=i<0?{name:"",countryCode:"SG",flagEmoji:"\ud83c\uddf8\ud83c\uddec",protocol:kind==="ssh"?"SSH_UDP":(kind||"ssh").toUpperCase(),host:"",port:22,isVip:false,vipExpiresAtEpochMs:null,rawConfigUri:"",tunnelVariant:"STANDARD"}:cfg.servers[i];
+ curKind=i<0?kind:kindOf(s);
+ const f=(k,l,t,v)=>'<label>'+l+'</label><input id="f_'+k+'" type="'+(t||"text")+'" value="'+esc(v!==undefined?v:s[k])+'">';
  const sel=(k,l,o)=>'<label>'+l+'</label><select id="f_'+k+'">'+o.map(x=>'<option'+(s[k]===x?" selected":"")+'>'+x+'</option>').join("")+'</select>';
- $("form").innerHTML='<b>'+(i<0?"Add":"Edit")+' server</b><div class="row"><div>'+f("id","ID")+'</div><div>'+f("name","Name")+'</div></div><div class="row"><div>'+f("host","Host")+'</div><div>'+f("port","Port","number")+'</div></div><div class="row"><div>'+f("countryCode","Country code")+'</div><div>'+f("flagEmoji","Flag emoji")+'</div></div><div class="row"><div>'+sel("protocol","Protocol",["SSH_UDP","VLESS","VMESS","TROJAN","DNSTT"])+'</div><div>'+sel("tunnelVariant","Tunnel variant",["STANDARD","STARLINK_NEW","STARLINK_OLD"])+'</div></div>'
- +f("rawConfigUri","Config URI (ssh://user:pass@host:port#name / vless://...)")+'<div class="row"><div><label>VIP</label><select id="f_isVip"><option value="false"'+(s.isVip?"":" selected")+'>Free</option><option value="true"'+(s.isVip?" selected":"")+'>VIP</option></select></div><div>'+f("vipExpiresAtEpochMs","VIP expiry (epoch ms, blank = none)","number")+'</div></div><p><button onclick="commit('+i+')">OK</button> <button class="s" onclick="$(\\'form\\').classList.add(\\'hide\\')">Cancel</button></p>';
- $("form").classList.remove("hide");$("form").scrollIntoView()}
-function commit(i){const g=k=>$("f_"+k).value.trim();const old=i<0?{}:cfg.servers[i];
- const s={...old,id:g("id"),name:g("name"),host:g("host"),port:+g("port")||22,countryCode:g("countryCode"),flagEmoji:g("flagEmoji"),protocol:g("protocol"),tunnelVariant:g("tunnelVariant"),rawConfigUri:g("rawConfigUri"),isVip:g("isVip")==="true",vipExpiresAtEpochMs:g("vipExpiresAtEpochMs")?+g("vipExpiresAtEpochMs"):null,pingMs:old.pingMs||48,isProtected:old.isProtected??true,isCustom:false};
- if(i<0)cfg.servers.push(s);else cfg.servers[i]=s;$("form").classList.add("hide");render()}
-function del(i){if(confirm("Delete "+cfg.servers[i].name+"?")){cfg.servers.splice(i,1);render()}}
+ let body='<b>'+(i<0?"Add ":"Edit ")+KINDS[curKind]+'</b>'+f("name","Name");
+ if(curKind==="ssh"){const p=parseSsh(s.rawConfigUri);
+  body+='<div class="row"><div>'+f("host","Host / IP")+'</div><div>'+f("port","Port","number")+'</div></div>'
+  +'<div class="row"><div>'+f("username","Username","text",p.user||"")+'</div><div>'+f("password","Password","text",p.pass||"")+'</div></div>'
+  +'<div class="row"><div>'+sel("protocol","Protocol",["SSH_UDP","DNSTT"])+'</div><div>'+sel("tunnelVariant","Tunnel variant",["STANDARD","STARLINK_NEW","STARLINK_OLD"])+'</div></div>'}
+ else{body+='<label>'+KINDS[curKind]+' key ('+curKind+'://...)</label><input id="f_rawConfigUri" value="'+esc(s.rawConfigUri)+'" placeholder="'+curKind+'://">'}
+ body+='<div class="row"><div><label>Country code</label><input id="f_countryCode" value="'+esc(s.countryCode)+'" oninput="$(\\'f_flagEmoji\\').value=flagOf(this.value)||$(\\'f_flagEmoji\\').value"></div><div>'+f("flagEmoji","Flag emoji")+'</div></div>'
+ +'<div class="row"><div><label>VIP</label><select id="f_isVip"><option value="false"'+(s.isVip?"":" selected")+'>Free</option><option value="true"'+(s.isVip?" selected":"")+'>VIP</option></select></div><div>'+f("vipExpiresAtEpochMs","VIP expiry (epoch ms, blank = none)","number",s.vipExpiresAtEpochMs==null?"":s.vipExpiresAtEpochMs)+'</div></div>'
+ +'<div id="fmsg" class="bad"></div><p><button onclick="commit()">OK</button> <button class="s" onclick="$(\\'form\\').classList.add(\\'hide\\')">Cancel</button></p>';
+ $("form").innerHTML=body;$("form").classList.remove("hide");$("form").scrollIntoView()}
+function commit(){try{const g=k=>$("f_"+k).value.trim();const old=curIdx<0?{}:cfg.servers[curIdx];
+ let name=g("name"),host,port,raw,protocol,tv=old.tunnelVariant||"STANDARD";
+ if(curKind==="ssh"){host=g("host");port=+g("port")||22;if(!host)throw new Error("Host ထည့်ပါ");
+  const u=g("username"),p=g("password");protocol=g("protocol");tv=g("tunnelVariant");
+  raw=u?"ssh://"+encodeURIComponent(u)+":"+encodeURIComponent(p)+"@"+host+":"+port+"#"+encodeURIComponent(name):""}
+ else{raw=g("rawConfigUri");if(!raw)throw new Error("Key ထည့်ပါ");let p;try{p=parseKey(raw,curKind)}catch(e){throw new Error(e.message.indexOf("key")>=0?e.message:"Key ဖတ်မရပါ: "+e.message)}
+  host=p.host;port=p.port;if(!host)throw new Error("Key ထဲမှာ host မတွေ့ပါ");if(!name)name=p.name;protocol=curKind.toUpperCase()}
+ if(!name)throw new Error("Name ထည့်ပါ");
+ const cc=g("countryCode").toUpperCase();
+ const s={...old,id:old.id||"srv-"+Date.now().toString(36),name,host,port,countryCode:cc,flagEmoji:g("flagEmoji")||flagOf(cc),protocol,tunnelVariant:tv,rawConfigUri:raw,isVip:g("isVip")==="true",vipExpiresAtEpochMs:g("vipExpiresAtEpochMs")?+g("vipExpiresAtEpochMs"):null,pingMs:old.pingMs||48,isProtected:old.isProtected??true,isCustom:false};
+ if(curIdx<0)cfg.servers.push(s);else cfg.servers[curIdx]=s;$("form").classList.add("hide");render();say("OK - Save & Publish နှိပ်ပါ")}
+ catch(e){$("fmsg").textContent=e.message}}
 function toggleRaw(){$("raw").classList.toggle("hide")}
 function applyRaw(){try{cfg=JSON.parse($("rawta").value);$("ann").value=cfg.announcement||"";loadDns();render();say("Applied (မသိမ်းရသေးပါ – Save နှိပ်ပါ)")}catch(e){say("Invalid JSON: "+e.message,1)}}
 async function save(){try{cfg.announcement=$("ann").value;cfg.notice=cfg.announcement;cfg.dnstt=readDns();
