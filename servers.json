@@ -1,50 +1,8 @@
 {
   "notice": "မဂ်လာပါ  TURBO TUNNEL  VPN  မှကြိုဆိုပါတယ်။",
+  "announcement": "မဂ်လာပါ  TURBO TUNNEL  VPN  မှကြိုဆိုပါတယ်။",
+  "updatedAt": "2026-12-09T10:13:00Z",
+  "servers": [],
   "premium_servers": [],
-  "free_servers": [
-    {
-      "id": "free-dns-ssh-1",
-      "name": "Free DNS+SSH 01",
-      "country": "SG",
-      "protocol": "DNS + SSH",
-      "tier": "FREE",
-      "isPremium": false,
-      "profile": "Starlink New Version",
-      "config": "ssh://xxxonline:xxxonline77%23@star.shopio.de5.net:22#Free%20DNS+SSH%2001",
-      "dns": {
-        "resolverMode": "Auto User",
-        "protocolMode": "UDP",
-        "resolverAddress": "auto",
-        "nameserver": "dnstt.shopio.de5.net",
-        "publicKey": "eb093566c74df346ad56d1fa258c24392c0bf2659b86c6143f0bce875ad06177",
-        "server": "star.shopio.de5.net",
-        "port": 22,
-        "username": "xxxonline",
-        "password": "xxxonline77#"
-      }
-    }
-  ],
-  "servers": [
-    {
-      "id": "free-dns-ssh-1",
-      "name": "Free DNS+SSH 01",
-      "country": "SG",
-      "protocol": "DNS + SSH",
-      "tier": "FREE",
-      "isPremium": false,
-      "profile": "Starlink New Version",
-      "config": "ssh://xxxonline:xxxonline77%23@star.shopio.de5.net:22#Free%20DNS+SSH%2001",
-      "dns": {
-        "resolverMode": "Auto User",
-        "protocolMode": "UDP",
-        "resolverAddress": "auto",
-        "nameserver": "dnstt.shopio.de5.net",
-        "publicKey": "eb093566c74df346ad56d1fa258c24392c0bf2659b86c6143f0bce875ad06177",
-        "server": "star.shopio.de5.net",
-        "port": 22,
-        "username": "xxxonline",
-        "password": "xxxonline77#"
-      }
-    }
-  ]
+  "free_servers": []
 }
