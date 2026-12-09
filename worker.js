@@ -118,6 +118,14 @@ button.s{background:transparent;color:var(--ac);border:1px solid var(--ac)}butto
 <div id="app" class="hide">
 <div class="card"><label>Announcement (APK မှာပြမယ့် စာ)</label><input id="ann">
 <label>Public JSON URL (APK ထဲထည့်ရမယ့် link)</label><input id="pub" readonly onclick="this.select()"></div>
+<div class="card"><b>DNS / DNSTT / SSH (APK Admin Panel အစား)</b>
+<div class="row"><div><label>Resolver Source</label><select id="d_resolverSource"><option>AUTO_USER</option><option>CUSTOM</option></select></div>
+<div><label>DNS Resolver Mode</label><select id="d_mode"><option>UDP</option><option>DOH</option><option>DOT</option><option>CUSTOM</option></select></div></div>
+<label>DNS Resolver Address (ဥပမာ 1.1.1.1:53)</label><input id="d_resolver">
+<label>DNSTT Nameserver</label><input id="d_nameserver">
+<label>DNSTT Public Key</label><input id="d_pubkey">
+<div class="row"><div><label>DNS / SSH Server</label><input id="d_server"></div><div><label>Port</label><input id="d_port" type="number" value="22"></div></div>
+<div class="row"><div><label>DNS Username</label><input id="d_username"></div><div><label>DNS Password</label><input id="d_password" type="text"></div></div></div>
 <div class="card"><b>Servers</b> <span id="cnt" class="tag"></span><div id="list"></div>
 <p class="row"><button onclick="edit(-1)">+ Add server</button><button class="s" onclick="toggleRaw()">Raw JSON</button></p></div>
 <div id="form" class="card hide"></div>
@@ -135,7 +143,10 @@ async function api(path,opt={}){const r=await fetch(path,{...opt,headers:{"Conte
 async function login(){try{const d=await api("/api/login",{method:"POST",body:JSON.stringify({password:$("pw").value})});tok=d.token;localStorage.setItem("tt_tok",tok);await load()}catch(e){say(e.message,1)}}
 function logout(){localStorage.removeItem("tt_tok");location.reload()}
 async function load(){try{cfg=await api("/api/config");$("login").classList.add("hide");$("app").classList.remove("hide");
- $("ann").value=cfg.announcement||cfg.notice||"";$("pub").value=location.origin+"/servers.json";render()}catch(e){tok="";localStorage.removeItem("tt_tok")}}
+ $("ann").value=cfg.announcement||cfg.notice||"";$("pub").value=location.origin+"/servers.json";loadDns();render()}catch(e){tok="";localStorage.removeItem("tt_tok")}}
+const DK=["resolverSource","mode","resolver","nameserver","pubkey","server","port","username","password"];
+function loadDns(){const d=cfg.dnstt||{};DK.forEach(k=>{const e=$("d_"+k);if(e&&d[k]!==undefined&&d[k]!==null)e.value=d[k]})}
+function readDns(){const d={};DK.forEach(k=>{const v=$("d_"+k).value;d[k]=k==="port"?(+v||22):v.trim()});d.dnsServerPort=d.port;return d}
 function render(){$("cnt").textContent=cfg.servers.length;
  $("list").innerHTML=cfg.servers.map((s,i)=>'<div class="srv"><div><b>'+esc(s.flagEmoji)+' '+esc(s.name)+'</b> <span class="tag">'+(s.isVip?"VIP":"FREE")+'</span> <span class="tag">'+esc(s.protocol)+'</span><br><small>'+esc(s.host)+':'+esc(s.port)+'</small></div><div class="row" style="flex:0"><button class="s" onclick="edit('+i+')">Edit</button><button class="d" onclick="del('+i+')">Del</button></div></div>').join("");
  $("rawta").value=JSON.stringify(cfg,null,2)}
@@ -150,8 +161,8 @@ function commit(i){const g=k=>$("f_"+k).value.trim();const old=i<0?{}:cfg.server
  if(i<0)cfg.servers.push(s);else cfg.servers[i]=s;$("form").classList.add("hide");render()}
 function del(i){if(confirm("Delete "+cfg.servers[i].name+"?")){cfg.servers.splice(i,1);render()}}
 function toggleRaw(){$("raw").classList.toggle("hide")}
-function applyRaw(){try{cfg=JSON.parse($("rawta").value);$("ann").value=cfg.announcement||"";render();say("Applied (မသိမ်းရသေးပါ – Save နှိပ်ပါ)")}catch(e){say("Invalid JSON: "+e.message,1)}}
-async function save(){try{cfg.announcement=$("ann").value;cfg.notice=cfg.announcement;
+function applyRaw(){try{cfg=JSON.parse($("rawta").value);$("ann").value=cfg.announcement||"";loadDns();render();say("Applied (မသိမ်းရသေးပါ – Save နှိပ်ပါ)")}catch(e){say("Invalid JSON: "+e.message,1)}}
+async function save(){try{cfg.announcement=$("ann").value;cfg.notice=cfg.announcement;cfg.dnstt=readDns();
  cfg.premium_servers=cfg.servers.filter(s=>s.isVip);cfg.free_servers=cfg.servers.filter(s=>!s.isVip);
  const d=await api("/api/config",{method:"PUT",body:JSON.stringify(cfg)});say("✅ Published "+d.count+" servers ("+d.updatedAt+")")}catch(e){say(e.message,1)}}
 if(tok)load();
