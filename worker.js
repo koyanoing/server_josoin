@@ -24,6 +24,13 @@ async function checkToken(env, req) {
   if (!exp || !sig || Number(exp) < Date.now()) return false;
   return timingEq(sig, await hmac(env.ADMIN_PASSWORD, exp));
 }
+// Static key used by the Android app's built-in admin (Bearer <ADMIN_KEY>); falls back to ADMIN_PASSWORD
+async function checkAdminKey(env, req) {
+  const key = env.ADMIN_KEY || env.ADMIN_PASSWORD;
+  const t = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  if (!key || !t) return false;
+  return timingEq(await hmac("key", t), await hmac("key", key));
+}
 function timingEq(a, b) {
   if (a.length !== b.length) return false;
   let r = 0;
@@ -72,16 +79,30 @@ export default {
       if (!ok) return json({ error: "Wrong password" }, 401);
       return json({ token: await makeToken(env) });
     }
-    if (url.pathname === "/api/config") {
-      if (!env.ADMIN_PASSWORD || !(await checkToken(env, req))) return json({ error: "Unauthorized" }, 401);
+    // /api/config = web admin panel (login token), /api/servers = Android app admin (ADMIN_KEY)
+    if (url.pathname === "/api/config" || url.pathname === "/api/servers") {
+      const fromApp = url.pathname === "/api/servers";
+      const tokOk = env.ADMIN_PASSWORD ? await checkToken(env, req) : false;
+      if (!(tokOk || (await checkAdminKey(env, req)))) return json({ error: "Unauthorized" }, 401);
       if (req.method === "GET") {
         return json((await env.CONFIG.get(KEY)) || JSON.stringify(DEFAULT_CONFIG));
       }
       if (req.method === "PUT") {
         let cfg;
         try { cfg = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+        if (cfg && Array.isArray(cfg.servers)) {
+          cfg.servers = cfg.servers.map((s, i) => (s && typeof s === "object" && !s.id) ? { ...s, id: "srv-" + Date.now().toString(36) + i } : s);
+        }
         const err = validate(cfg);
         if (err) return json({ error: err }, 400);
+        // premium/free lists are always rebuilt from servers so a deleted server can never linger in them
+        cfg.premium_servers = cfg.servers.filter((s) => s.isVip);
+        cfg.free_servers = cfg.servers.filter((s) => !s.isVip);
+        if (fromApp) {
+          // the app only knows part of the dnstt block; keep what the web panel saved (server, username, password...)
+          const prev = JSON.parse((await env.CONFIG.get(KEY)) || "null") || {};
+          if (prev.dnstt && typeof prev.dnstt === "object") cfg.dnstt = { ...prev.dnstt, ...(cfg.dnstt || {}) };
+        }
         cfg.updatedAt = new Date().toISOString();
         if (cfg.announcement && !cfg.notice) cfg.notice = cfg.announcement;
         await env.CONFIG.put(KEY, JSON.stringify(cfg, null, 2));
@@ -139,7 +160,8 @@ const $=id=>document.getElementById(id);
 const say=(t,bad)=>{$("msg").className=bad?"bad":"ok";$("msg").textContent=t};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 async function api(path,opt={}){const r=await fetch(path,{...opt,headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok,...(opt.headers||{})}});
- const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||r.status);return d}
+ const d=await r.json().catch(()=>({}));if(r.status===401&&path!=="/api/login"){tok="";localStorage.removeItem("tt_tok");$("app").classList.add("hide");$("login").classList.remove("hide");throw new Error("Session ကုန်သွားပါပြီ - ပြန် Login ဝင်ပြီး ထပ်လုပ်ပါ")}
+ if(!r.ok)throw new Error(d.error||r.status);return d}
 async function login(){try{const d=await api("/api/login",{method:"POST",body:JSON.stringify({password:$("pw").value})});tok=d.token;localStorage.setItem("tt_tok",tok);await load()}catch(e){say(e.message,1)}}
 function logout(){localStorage.removeItem("tt_tok");location.reload()}
 async function load(){try{cfg=await api("/api/config");$("login").classList.add("hide");$("app").classList.remove("hide");
@@ -171,7 +193,8 @@ function render(){$("cnt").textContent=cfg.servers.length;let h="";
  $("list").innerHTML=h;$("rawta").value=JSON.stringify(cfg,null,2)}
 $("list").onclick=e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i;
  if(b.dataset.a==="edit"){pendingDel=-1;edit(i)}
- else if(b.dataset.a==="del"){if(pendingDel===i){const n=cfg.servers[i].name;cfg.servers.splice(i,1);pendingDel=-1;render();say("Deleted: "+n+" - Save & Publish နှိပ်မှ APK မှာ ပျောက်မယ်")}
+ else if(b.dataset.a==="del"){if(pendingDel===i){const gone=cfg.servers[i];cfg.servers.splice(i,1);pendingDel=-1;render();say("Deleting "+gone.name+" ...");
+   save().then(ok=>{if(ok)say("✅ Deleted & published: "+gone.name);else{cfg.servers.splice(i,0,gone);render()}})}
   else{pendingDel=i;render();setTimeout(()=>{if(pendingDel===i){pendingDel=-1;render()}},4000)}}};
 function add(kind){pendingDel=-1;edit(-1,kind)}
 function edit(i,kind){curIdx=i;const s=i<0?{name:"",countryCode:"SG",flagEmoji:"\ud83c\uddf8\ud83c\uddec",protocol:kind==="ssh"?"SSH_UDP":(kind||"ssh").toUpperCase(),host:"",port:22,isVip:false,vipExpiresAtEpochMs:null,rawConfigUri:"",tunnelVariant:"STANDARD"}:cfg.servers[i];
@@ -204,6 +227,6 @@ function toggleRaw(){$("raw").classList.toggle("hide")}
 function applyRaw(){try{cfg=JSON.parse($("rawta").value);$("ann").value=cfg.announcement||"";loadDns();render();say("Applied (မသိမ်းရသေးပါ – Save နှိပ်ပါ)")}catch(e){say("Invalid JSON: "+e.message,1)}}
 async function save(){try{cfg.announcement=$("ann").value;cfg.notice=cfg.announcement;cfg.dnstt=readDns();
  cfg.premium_servers=cfg.servers.filter(s=>s.isVip);cfg.free_servers=cfg.servers.filter(s=>!s.isVip);
- const d=await api("/api/config",{method:"PUT",body:JSON.stringify(cfg)});say("✅ Published "+d.count+" servers ("+d.updatedAt+")")}catch(e){say(e.message,1)}}
+ const d=await api("/api/config",{method:"PUT",body:JSON.stringify(cfg)});say("✅ Published "+d.count+" servers ("+d.updatedAt+")");return true}catch(e){say(e.message,1);return false}}
 if(tok)load();
 </script></body></html>`;
