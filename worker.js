@@ -63,8 +63,7 @@ function validate(cfg) {
   return null;
 }
 
-export default {
-  async fetch(req, env) {
+async function handle(req, env) {
     const url = new URL(req.url);
     const path = url.pathname;
     if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
@@ -222,5 +221,14 @@ export default {
     }
 
     return json({ error: "Not found" }, 404);
+}
+
+export default {
+  async fetch(req, env) {
+    try {
+      return await handle(req, env);
+    } catch (e) {
+      return json({ error: String((e && e.message) || e) }, 500);
+    }
   },
 };
